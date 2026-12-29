@@ -1,8 +1,5 @@
 server:
   port: ${port:8080}
-  error:
-    whitelabel:
-      enabled: false
   compression:
     enabled: true
     mime-types: text/html,text/xml,text/plain,text/css,text/js,application/javascript,application/json
@@ -11,6 +8,10 @@ server:
     enabled: true
 
 spring:
+  web:
+    error:
+      whitelabel:
+        enabled: false
   main:
     allow-circular-references: true
     banner-mode: off

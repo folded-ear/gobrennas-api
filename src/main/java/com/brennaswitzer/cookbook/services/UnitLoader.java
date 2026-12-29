@@ -4,8 +4,6 @@ import com.brennaswitzer.cookbook.domain.AppSetting;
 import com.brennaswitzer.cookbook.domain.DataType;
 import com.brennaswitzer.cookbook.domain.UnitOfMeasure;
 import com.brennaswitzer.cookbook.repositories.AppSettingRepository;
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.google.common.annotations.VisibleForTesting;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceException;
@@ -26,6 +24,8 @@ import org.springframework.transaction.support.TransactionTemplate;
 import org.yaml.snakeyaml.LoaderOptions;
 import org.yaml.snakeyaml.Yaml;
 import org.yaml.snakeyaml.constructor.Constructor;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.ObjectMapper;
 
 import java.time.Duration;
 import java.time.temporal.ChronoUnit;
@@ -142,7 +142,7 @@ public class UnitLoader {
             try {
                 status = objectMapper.readValue(setting.getValue(),
                                                 Status.class);
-            } catch (JsonProcessingException e) {
+            } catch (JacksonException e) {
                 log.warn("Failed to read status", e);
             }
         }

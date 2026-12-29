@@ -59,8 +59,7 @@ public class AppProperties {
          * secret can be verified, but all new tokens will be minted with the
          * first.
          */
-        @Valid
-        private List<Secret> tokenSecrets = List.of();
+        private List<@Valid Secret> tokenSecrets = List.of();
 
         private long tokenExpirationMsec;
 

@@ -16,7 +16,7 @@ import graphql.scalars.ExtendedScalars;
 import graphql.schema.GraphQLScalarType;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.mutable.MutableObject;
-import org.springframework.boot.autoconfigure.graphql.GraphQlSourceBuilderCustomizer;
+import org.springframework.boot.graphql.autoconfigure.GraphQlSourceBuilderCustomizer;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.graphql.execution.DataFetcherExceptionResolver;
@@ -161,14 +161,14 @@ public class GraphQLConfig {
                 } catch (UnexpectedRollbackException ure) {
                     // If the execution didn't return a result, something weird
                     // is going on, so rethrow.
-                    if (ref.getValue() == null) {
+                    if (ref.get() == null) {
                         throw ure;
                     }
                     // Otherwise the execution was successful (almost certainly
                     // with errors), so log and return the result to the client.
                     log.warn("Unexpected rollback", ure);
                 }
-                return ref.getValue();
+                return ref.get();
             }
         };
     }

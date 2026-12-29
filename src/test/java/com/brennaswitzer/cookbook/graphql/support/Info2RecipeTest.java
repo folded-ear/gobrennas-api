@@ -8,7 +8,6 @@ import com.brennaswitzer.cookbook.domain.Recipe;
 import com.brennaswitzer.cookbook.payload.IngredientInfo;
 import com.brennaswitzer.cookbook.security.UserPrincipal;
 import com.brennaswitzer.cookbook.services.LabelService;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.persistence.EntityManager;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -16,6 +15,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import tools.jackson.databind.ObjectMapper;
 
 import java.io.IOException;
 import java.util.List;
@@ -58,7 +58,7 @@ class Info2RecipeTest {
                         ? Recipe.class
                         : PantryItem.class;
             }
-            BaseEntity it = clazz.newInstance();
+            BaseEntity it = clazz.getDeclaredConstructor().newInstance();
             it.setId(id);
             if (it instanceof Ingredient ing) {
                 ing.setName("ing " + id);

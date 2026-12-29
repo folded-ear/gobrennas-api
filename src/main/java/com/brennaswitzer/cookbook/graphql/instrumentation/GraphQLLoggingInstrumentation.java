@@ -1,7 +1,5 @@
 package com.brennaswitzer.cookbook.graphql.instrumentation;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import graphql.ExecutionResult;
 import graphql.execution.instrumentation.InstrumentationContext;
 import graphql.execution.instrumentation.InstrumentationState;
@@ -13,6 +11,8 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.core.Ordered;
 import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Component;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.ObjectMapper;
 
 import java.util.Map;
 import java.util.regex.Pattern;
@@ -88,7 +88,7 @@ public class GraphQLLoggingInstrumentation extends SimplePerformantInstrumentati
     private Object maybeAsJson(Map<?, ?> m) {
         try {
             return objectMapper.writeValueAsString(m);
-        } catch (JsonProcessingException ignored) {}
+        } catch (JacksonException ignored) {}
         return m;
     }
 
