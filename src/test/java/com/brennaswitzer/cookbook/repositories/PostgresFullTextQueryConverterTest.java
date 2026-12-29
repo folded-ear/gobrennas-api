@@ -9,6 +9,7 @@ public class PostgresFullTextQueryConverterTest {
 
     @ParameterizedTest
     @CsvSource(quoteCharacter = '#', // we want to process single quotes
+            commentCharacter = '~', // must differ from quoteCharacter
             textBlock = """
                         chicken                 , chicken:*
                         'chicken'               , chicken
