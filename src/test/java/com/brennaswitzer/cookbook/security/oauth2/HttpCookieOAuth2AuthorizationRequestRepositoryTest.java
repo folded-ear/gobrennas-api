@@ -103,19 +103,31 @@ class HttpCookieOAuth2AuthorizationRequestRepositoryTest {
     }
 
     @Test
+    void signedButUnreadablePayloadLoadsNothing() throws Exception {
+        String value = sign(new JOSEObjectType("oauth2-auth-request"),
+                            "not a serialized object".getBytes());
+
+        assertNull(load(repo(current), value));
+    }
+
+    @Test
     void otherTokenTypeIsNeverDeserialized() throws Exception {
         DESERIALIZED.set(false);
-        JwtConfig config = new JwtConfig();
-        String value = config.jwtMinter(jwkSource(current))
-                .mint(new JWSHeader.Builder(JWSAlgorithm.HS512)
-                              .type(JOSEObjectType.JWT)
-                              .build(),
-                      new Payload(SerializationUtils.serialize(new Canary())),
-                      null)
-                .serialize();
+        String value = sign(JOSEObjectType.JWT,
+                            SerializationUtils.serialize(new Canary()));
 
         assertNull(load(repo(current), value));
         assertFalse(DESERIALIZED.get());
+    }
+
+    private String sign(JOSEObjectType type, byte[] payload) throws Exception {
+        return new JwtConfig().jwtMinter(jwkSource(current))
+                .mint(new JWSHeader.Builder(JWSAlgorithm.HS512)
+                              .type(type)
+                              .build(),
+                      new Payload(payload),
+                      null)
+                .serialize();
     }
 
     private static OAuth2AuthorizationRequest authorizationRequest() {

@@ -19,6 +19,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.SneakyThrows;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.lang3.SerializationException;
 import org.apache.commons.lang3.SerializationUtils;
 import org.springframework.security.oauth2.client.web.AuthorizationRequestRepository;
 import org.springframework.security.oauth2.core.endpoint.OAuth2AuthorizationRequest;
@@ -98,20 +99,20 @@ public class HttpCookieOAuth2AuthorizationRequestRepository implements Authoriza
     }
 
     /**
-     * I return null unless the value was signed by {@link #serializeAndSign}.
+     * I return null unless the value was signed by {@link #serializeAndSign},
+     * and by a version of the app whose serialized form is still readable.
      * Deserializing untrusted bytes can execute arbitrary code, so the
      * signature must be verified first.
      */
     private OAuth2AuthorizationRequest verifyAndDeserialize(String value) {
-        Payload payload;
         try {
-            payload = verifier.process(value, null);
-        } catch (ParseException | BadJOSEException | JOSEException e) {
+            Payload payload = verifier.process(value, null);
+            return SerializationUtils.deserialize(payload.toBytes());
+        } catch (ParseException | BadJOSEException | JOSEException | SerializationException e) {
             log.warn("Ignoring invalid authorization request cookie: {}",
                      e.getMessage());
             return null;
         }
-        return SerializationUtils.deserialize(payload.toBytes());
     }
 
 }
