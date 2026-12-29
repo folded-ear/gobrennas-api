@@ -58,7 +58,7 @@ class Info2RecipeTest {
                         ? Recipe.class
                         : PantryItem.class;
             }
-            BaseEntity it = clazz.newInstance();
+            BaseEntity it = clazz.getDeclaredConstructor().newInstance();
             it.setId(id);
             if (it instanceof Ingredient ing) {
                 ing.setName("ing " + id);

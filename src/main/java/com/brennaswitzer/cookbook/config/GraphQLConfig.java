@@ -161,14 +161,14 @@ public class GraphQLConfig {
                 } catch (UnexpectedRollbackException ure) {
                     // If the execution didn't return a result, something weird
                     // is going on, so rethrow.
-                    if (ref.getValue() == null) {
+                    if (ref.get() == null) {
                         throw ure;
                     }
                     // Otherwise the execution was successful (almost certainly
                     // with errors), so log and return the result to the client.
                     log.warn("Unexpected rollback", ure);
                 }
-                return ref.getValue();
+                return ref.get();
             }
         };
     }
