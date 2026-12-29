@@ -92,6 +92,15 @@ public class SecurityConfig {
     @Autowired
     private CustomOAuth2UserService customOAuth2UserService;
 
+    /**
+     * By default, Spring OAuth2 uses HttpSessionOAuth2AuthorizationRequestRepository
+     * to save the authorization request. But, since our service is stateless, we
+     * can't save it in the session. We'll save the request in a signed cookie
+     * instead.
+     */
+    @Autowired
+    private HttpCookieOAuth2AuthorizationRequestRepository cookieAuthorizationRequestRepository;
+
     @Autowired
     private OAuth2AuthenticationSuccessHandler oAuth2AuthenticationSuccessHandler;
 
@@ -127,16 +136,6 @@ public class SecurityConfig {
         return new CookieTokenAuthenticationFilter();
     }
 
-    /*
-      By default, Spring OAuth2 uses HttpSessionOAuth2AuthorizationRequestRepository to save
-      the authorization request. But, since our service is stateless, we can't save it in
-      the session. We'll save the request in a Base64 encoded cookie instead.
-    */
-    @Bean
-    public HttpCookieOAuth2AuthorizationRequestRepository cookieAuthorizationRequestRepository() {
-        return new HttpCookieOAuth2AuthorizationRequestRepository();
-    }
-
     @Bean
     public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
         http.cors(Customizer.withDefaults());
@@ -170,7 +169,7 @@ public class SecurityConfig {
                 .anyRequest().permitAll());
         http.oauth2Login(l -> l.authorizationEndpoint(
                         ae -> ae.baseUri("/oauth2/authorize")
-                                .authorizationRequestRepository(cookieAuthorizationRequestRepository()))
+                                .authorizationRequestRepository(cookieAuthorizationRequestRepository))
                 .redirectionEndpoint(re -> re.baseUri("/oauth2/callback/*"))
                 .userInfoEndpoint(uie -> uie.userService(customOAuth2UserService))
                 .successHandler(oAuth2AuthenticationSuccessHandler)
