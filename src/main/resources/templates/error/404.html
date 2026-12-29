@@ -9,8 +9,8 @@
 <body>
 <h1>Not Found</h1>
 <p>Are you looking for <a href="https://gobrennas.com"
-                          th:attr="href=${@environment.getProperty('app.public-url')}"
-                          th:text="${@environment.getProperty('app.public-url')}">gobrennas.com</a>?
+                          th:href="${publicUrl}"
+                          th:text="${publicUrl}">gobrennas.com</a>?
 </p>
 </body>
 </html>
