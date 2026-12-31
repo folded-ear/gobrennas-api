@@ -14,7 +14,7 @@ input PantrySearch {
     is unspecified and subject to change, excepting that it will remain
     consistent with results' "duplicateCount".
     """
-    query: String
+    query: String! = ""
     """Field to sort the result by. If omitted, the sort will be stable, but
     is otherwise unspecified.
     """
@@ -46,7 +46,7 @@ type PantryQuery {
         is unspecified and subject to change, excepting that it will remain
         consistent with results' "duplicateCount".
         """
-        query: String
+        query: String! = ""
         """Field to sort the result by. If omitted, the sort will be stable, but
         is otherwise unspecified.
         """
