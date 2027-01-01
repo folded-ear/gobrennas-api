@@ -9,6 +9,9 @@ import graphql.schema.DataFetchingEnvironment;
 import jakarta.servlet.http.Part;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.NullSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -17,6 +20,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.same;
 import static org.mockito.Mockito.mock;
@@ -57,21 +61,27 @@ class LibraryMutationControllerTest {
         verify(info).setId(null);
     }
 
-    @Test
-    void createRecipeFrom() {
+    @ParameterizedTest
+    @NullSource
+    @ValueSource(booleans = {false, true})
+    void createRecipeFrom(Boolean noPhoto) {
         var recipe = mock(Recipe.class);
         var info = mock(IngredientInfo.class);
         when(info.getId()).thenReturn(null);
         when(info2Recipe.convert(userPrincipal,
                                  info))
                 .thenReturn(recipe);
-        when(recipeService.createNewRecipeFrom(any(), any(), any()))
+        when(recipeService.createNewRecipeFrom(any(), any(), any(), anyBoolean()))
                 .thenAnswer(iom -> iom.getArgument(1));
 
-        var result = mutation.createRecipeFrom(null, 123L, info, userPrincipal);
+        var result = mutation.createRecipeFrom(null, 123L, info, noPhoto, userPrincipal);
 
         assertSame(recipe, result);
-        verify(recipeService).createNewRecipeFrom(eq(123L), same(recipe), same(info));
+        verify(recipeService).createNewRecipeFrom(
+                eq(123L),
+                same(recipe),
+                same(info),
+                eq(noPhoto != null && noPhoto));
     }
 
     @Test
@@ -80,7 +90,7 @@ class LibraryMutationControllerTest {
         when(info.getId()).thenReturn(456L);
 
         assertThrows(IllegalArgumentException.class,
-                     () -> mutation.createRecipeFrom(null, 123L, info, userPrincipal));
+                     () -> mutation.createRecipeFrom(null, 123L, info, false, userPrincipal));
         verifyNoInteractions(info2Recipe);
         verifyNoInteractions(recipeService);
     }

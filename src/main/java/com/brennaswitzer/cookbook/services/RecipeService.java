@@ -63,12 +63,17 @@ public class RecipeService {
 
     public Recipe createNewRecipeFrom(Long sourceRecipeId,
                                       Recipe recipe,
-                                      IngredientInfo info) {
+                                      IngredientInfo info,
+                                      boolean noPhoto) {
         var source = recipeRepository.getReferenceById(sourceRecipeId);
         recipe.setOwner(principalAccess.getUser());
         recipe = recipeRepository.save(recipe);
-        new SetPhoto(info)
-                .setOrCopy(source, recipe);
+        var setPhoto = new SetPhoto(info);
+        if (noPhoto) {
+            setPhoto.set(recipe);
+        } else {
+            setPhoto.setOrCopy(source, recipe);
+        }
         return recipe;
     }
 

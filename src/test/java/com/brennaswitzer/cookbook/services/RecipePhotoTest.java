@@ -239,6 +239,31 @@ class RecipePhotoTest {
     }
 
     @Test
+    void createFromWithoutCopyingThePhoto() {
+        var info = new IngredientInfo();
+        info.setPhotoFocus(OTHER_FOCUS);
+
+        Recipe stew = createStewFromSoup(info, true);
+
+        assertFalse(stew.hasPhoto());
+        tx.commit();
+        assertEquals(SOUP_PHOTO, soup.getPhoto().getObjectKey());
+        assertTrue(storage.holds(SOUP_PHOTO));
+    }
+
+    @Test
+    void createFromWithoutCopyingThePhotoStillSetsAnUpload() {
+        var info = new IngredientInfo();
+        info.setPhoto(SCRATCH);
+        info.setPhotoFocus(OTHER_FOCUS);
+
+        Recipe stew = createStewFromSoup(info, true);
+
+        assertTrue(storage.holds(stew.getPhoto().getObjectKey()));
+        assertEquals(OTHER_FOCUS, stew.getPhoto().getFocus());
+    }
+
+    @Test
     void replacementDoesNotInheritFocus() {
         service.setRecipePhoto(1L, SCRATCH, null);
 
@@ -328,7 +353,11 @@ class RecipePhotoTest {
     }
 
     private Recipe createStewFromSoup(IngredientInfo info) {
-        return service.createNewRecipeFrom(1L, recipe(3L), info);
+        return createStewFromSoup(info, false);
+    }
+
+    private Recipe createStewFromSoup(IngredientInfo info, boolean noPhoto) {
+        return service.createNewRecipeFrom(1L, recipe(3L), info, noPhoto);
     }
 
     private Recipe addOwnedBroth() {
