@@ -69,6 +69,10 @@ class OwnershipAuthorizationTest {
         assertThrows(AccessDeniedException.class,
                      () -> recipeService.setRecipePhoto(pizza.getId(), null, null));
         assertThrows(AccessDeniedException.class,
+                     () -> recipeService.setRecipePhotoFocus(pizza.getId(), null));
+        assertThrows(AccessDeniedException.class,
+                     () -> recipeService.removeRecipePhoto(pizza.getId()));
+        assertThrows(AccessDeniedException.class,
                      () -> recipeService.updateRecipe(pizza, info));
         assertThrows(AccessDeniedException.class,
                      () -> recipeService.deleteRecipeById(pizza.getId()));

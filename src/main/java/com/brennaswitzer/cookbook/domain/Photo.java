@@ -41,6 +41,11 @@ public class Photo {
         focusTop = focus.get(1);
     }
 
+    public void clearFocus() {
+        focusLeft = null;
+        focusTop = null;
+    }
+
     public Photo(S3File file) {
         this.file = file;
     }
@@ -63,8 +68,7 @@ public class Photo {
 
     public void clear() {
         file = null;
-        focusLeft = null;
-        focusTop = null;
+        clearFocus();
     }
 
 }

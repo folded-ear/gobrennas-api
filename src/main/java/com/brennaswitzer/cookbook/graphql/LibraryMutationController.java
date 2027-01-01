@@ -99,13 +99,13 @@ public class LibraryMutationController {
     Recipe setRecipePhotoFocus(LibraryMutation libMut,
                                @Argument Long id,
                                @Argument List<Float> focus) {
-        throw new UnsupportedOperationException();
+        return recipeService.setRecipePhotoFocus(id, focus);
     }
 
     @SchemaMapping
     Recipe removeRecipePhoto(LibraryMutation libMut,
                              @Argument Long id) {
-        throw new UnsupportedOperationException();
+        return recipeService.removeRecipePhoto(id);
     }
 
     @SchemaMapping

@@ -257,6 +257,76 @@ class RecipePhotoTest {
         assertEquals(OTHER_FOCUS, soup.getPhoto().getFocus());
     }
 
+    @Test
+    void removeThenCommit() {
+        service.removeRecipePhoto(1L);
+
+        assertFalse(soup.hasPhoto());
+        assertFalse(soup.getPhoto().hasFocus());
+        assertTrue(storage.holds(SOUP_PHOTO));
+
+        tx.commit();
+
+        assertFalse(storage.holds(SOUP_PHOTO));
+    }
+
+    @Test
+    void removeThenRollBack() {
+        service.removeRecipePhoto(1L);
+
+        tx.rollBack();
+
+        assertTrue(storage.holds(SOUP_PHOTO));
+    }
+
+    @Test
+    void removeWithoutAPhoto() {
+        soup.clearPhoto();
+
+        service.removeRecipePhoto(1L);
+
+        assertFalse(soup.hasPhoto());
+    }
+
+    @Test
+    void setFocus() {
+        service.setRecipePhotoFocus(1L, OTHER_FOCUS);
+
+        assertEquals(SOUP_PHOTO, soup.getPhoto().getObjectKey());
+        assertEquals(OTHER_FOCUS, soup.getPhoto().getFocus());
+    }
+
+    @Test
+    void clearFocus() {
+        service.setRecipePhotoFocus(1L, null);
+
+        assertEquals(SOUP_PHOTO, soup.getPhoto().getObjectKey());
+        assertFalse(soup.getPhoto().hasFocus());
+    }
+
+    @Test
+    void setFocusOfTheWrongSize() {
+        for (var focus : List.of(List.<Float>of(),
+                                 List.of(0.5f),
+                                 List.of(0.5f, 0.5f, 0.5f))) {
+            assertThrows(IllegalArgumentException.class,
+                         () -> service.setRecipePhotoFocus(1L, focus));
+        }
+
+        assertEquals(FOCUS, soup.getPhoto().getFocus());
+    }
+
+    @Test
+    void setFocusWithoutAPhoto() {
+        soup.clearPhoto();
+
+        assertThrows(IllegalStateException.class,
+                     () -> service.setRecipePhotoFocus(1L, FOCUS));
+        assertDoesNotThrow(() -> service.setRecipePhotoFocus(1L, null));
+
+        assertFalse(soup.getPhoto().hasFocus());
+    }
+
     private Recipe createStewFromSoup(IngredientInfo info) {
         return service.createNewRecipeFrom(1L, recipe(3L), info);
     }

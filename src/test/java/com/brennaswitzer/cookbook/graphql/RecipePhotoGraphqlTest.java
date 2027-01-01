@@ -14,6 +14,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.graphql.execution.GraphQlSource;
 
+import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 
@@ -92,6 +93,46 @@ class RecipePhotoGraphqlTest {
         assertNull(stored().getPhoto());
     }
 
+    @Test
+    void setRecipePhotoFocus() {
+        succeed("setRecipePhotoFocus(id: $id, focus: [0.5, 0.125]) { id }");
+
+        assertEquals(List.of(0.5f, 0.125f), stored().getPhoto().getFocus());
+    }
+
+    @Test
+    void setRecipePhotoFocusClearsIt() {
+        succeed("setRecipePhotoFocus(id: $id, focus: null) { id }");
+
+        Recipe stored = stored();
+        assertEquals(OBJECT_KEY, stored.getPhoto().getObjectKey());
+        assertFalse(stored.getPhoto().hasFocus());
+    }
+
+    @Test
+    void removeRecipePhoto() {
+        succeed("removeRecipePhoto(id: $id) { id }");
+
+        assertNull(stored().getPhoto());
+    }
+
+    @Test
+    void updateRecipeThenRemoveItsPhoto() {
+        ExecutionResult result = executeDocument(
+                "mutation($id: ID!) {"
+                + " save: library { " + updateRecipe("photoFocus: [0.5, 0.125]") + " }"
+                + " clear: library { removeRecipePhoto(id: $id) { photo { url } } }"
+                + " }");
+
+        assertEquals(List.of(), result.getErrors());
+        Map<String, Map<String, Object>> data = result.getData();
+        assertEquals(Collections.singletonMap("photo", null),
+                     data.get("clear").get("removeRecipePhoto"));
+        Recipe stored = stored();
+        assertEquals("Stew", stored.getName());
+        assertNull(stored.getPhoto());
+    }
+
     private String updateRecipe(String info) {
         return "updateRecipe(id: $id, info: {"
                + "type: \"Recipe\", name: \"Stew\", "
@@ -104,11 +145,15 @@ class RecipePhotoGraphqlTest {
     }
 
     private ExecutionResult execute(String libraryMutation) {
+        return executeDocument("mutation($id: ID!) { library { "
+                               + libraryMutation
+                               + " } }");
+    }
+
+    private ExecutionResult executeDocument(String document) {
         return source.graphQl().execute(
                 ExecutionInput.newExecutionInput()
-                        .query("mutation($id: ID!) { library { "
-                               + libraryMutation
-                               + " } }")
+                        .query(document)
                         .variables(Map.of("id", soup.getId()))
                         .build());
     }

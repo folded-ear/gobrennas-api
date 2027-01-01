@@ -87,6 +87,30 @@ public class RecipeService {
         return recipeRepository.save(recipe);
     }
 
+    @RecipeAccess(id = "#id", level = AccessLevel.CHANGE)
+    public Recipe setRecipePhotoFocus(Long id, List<Float> focus) {
+        Recipe recipe = recipeRepository.getReferenceById(id);
+        if (recipe.hasPhoto()) {
+            if (focus == null) {
+                recipe.getPhoto().clearFocus();
+            } else {
+                recipe.getPhoto().setFocus(focus);
+            }
+        } else if (focus != null) {
+            throw new IllegalStateException(String.format(
+                    "Cannot set photo focus of recipe '%s' without a photo",
+                    id));
+        }
+        return recipeRepository.save(recipe);
+    }
+
+    @RecipeAccess(id = "#id", level = AccessLevel.CHANGE)
+    public Recipe removeRecipePhoto(Long id) {
+        Recipe recipe = recipeRepository.getReferenceById(id);
+        removePhotoInternal(recipe);
+        return recipeRepository.save(recipe);
+    }
+
     public Optional<Recipe> findRecipeById(Long id) {
         return recipeRepository.findById(id);
     }
