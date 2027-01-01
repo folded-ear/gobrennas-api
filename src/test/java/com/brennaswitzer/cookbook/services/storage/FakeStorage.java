@@ -1,6 +1,4 @@
-package com.brennaswitzer.cookbook.services.textract;
-
-import com.brennaswitzer.cookbook.services.storage.LocalStorageService;
+package com.brennaswitzer.cookbook.services.storage;
 
 import java.util.HashSet;
 import java.util.Set;
@@ -9,22 +7,32 @@ import java.util.Set;
  * I am an in-memory store of object keys, some of which I can be told to
  * refuse to remove.
  */
-class FakeStorage extends LocalStorageService {
+public class FakeStorage extends LocalStorageService {
 
     private final Set<String> objectKeys = new HashSet<>();
 
     private final Set<String> unremovable = new HashSet<>();
 
-    void put(String objectKey) {
+    public void put(String objectKey) {
         objectKeys.add(objectKey);
     }
 
-    boolean holds(String objectKey) {
+    public boolean holds(String objectKey) {
         return objectKeys.contains(objectKey);
     }
 
-    void refuseToRemove(String objectKey) {
+    public void refuseToRemove(String objectKey) {
         unremovable.add(objectKey);
+    }
+
+    @Override
+    public String copy(String source, String dest) {
+        if (!holds(source)) {
+            throw new IllegalArgumentException(
+                    "Unknown file '" + source + "'");
+        }
+        put(dest);
+        return dest;
     }
 
     @Override
