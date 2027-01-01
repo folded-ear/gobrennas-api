@@ -8,6 +8,7 @@ import graphql.ExecutionInput;
 import graphql.ExecutionResult;
 import jakarta.persistence.EntityManager;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -18,6 +19,7 @@ import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 @WithAliceBobEve
@@ -41,7 +43,7 @@ class RecipePhotoGraphqlTest {
         soup.setPhoto(new S3File(OBJECT_KEY, "image/jpeg", 1L));
         soup.getPhoto().setFocus(FOCUS);
         em.persist(soup);
-        em.flush();
+        soup = stored();
     }
 
     @ParameterizedTest
@@ -57,6 +59,48 @@ class RecipePhotoGraphqlTest {
         Recipe stored = stored();
         assertEquals(OBJECT_KEY, stored.getPhoto().getObjectKey());
         assertEquals(FOCUS, stored.getPhoto().getFocus());
+    }
+
+    @Test
+    void updateRecipeChangesFocusAlone() {
+        succeed(updateRecipe("photoFocus: [0.5, 0.125]"));
+
+        Recipe stored = stored();
+        assertEquals(OBJECT_KEY, stored.getPhoto().getObjectKey());
+        assertEquals(List.of(0.5f, 0.125f), stored.getPhoto().getFocus());
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {
+            "photoFocus: []",
+            "photoFocus: null",
+            "photo: null"})
+    void updateRecipeLeavesThePhotoAlone(String info) {
+        succeed(updateRecipe(info));
+
+        Recipe stored = stored();
+        assertEquals(OBJECT_KEY, stored.getPhoto().getObjectKey());
+        assertEquals(FOCUS, stored.getPhoto().getFocus());
+    }
+
+    @Test
+    void updateRecipeIgnoresFocusWithoutAPhoto() {
+        soup.clearPhoto();
+
+        succeed(updateRecipe("photoFocus: [0.5, 0.125]"));
+
+        assertNull(stored().getPhoto());
+    }
+
+    private String updateRecipe(String info) {
+        return "updateRecipe(id: $id, info: {"
+               + "type: \"Recipe\", name: \"Stew\", "
+               + info
+               + "}) { id }";
+    }
+
+    private void succeed(String libraryMutation) {
+        assertEquals(List.of(), execute(libraryMutation).getErrors());
     }
 
     private ExecutionResult execute(String libraryMutation) {

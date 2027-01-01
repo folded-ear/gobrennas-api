@@ -1,5 +1,6 @@
 package com.brennaswitzer.cookbook.services;
 
+import com.brennaswitzer.cookbook.domain.Photo;
 import com.brennaswitzer.cookbook.domain.Recipe;
 import com.brennaswitzer.cookbook.domain.S3File;
 import com.brennaswitzer.cookbook.domain.User;
@@ -42,6 +43,8 @@ class RecipePhotoTest {
     private static final String BROTH_PHOTO = "recipe/2/broth.jpg";
 
     private static final List<Float> FOCUS = List.of(0.25f, 0.75f);
+
+    private static final List<Float> OTHER_FOCUS = List.of(0.5f, 0.125f);
 
     @InjectMocks
     private RecipeService service;
@@ -212,6 +215,46 @@ class RecipePhotoTest {
 
         assertFalse(storage.holds(copy));
         assertTrue(storage.holds(SOUP_PHOTO));
+    }
+
+    @Test
+    void createFromPrefersTheSourcesFocus() {
+        var info = new IngredientInfo();
+        info.setPhotoFocus(OTHER_FOCUS);
+
+        Recipe stew = createStewFromSoup(info);
+
+        assertEquals(FOCUS, stew.getPhoto().getFocus());
+    }
+
+    @Test
+    void createFromASourceWithoutAFocus() {
+        soup.setPhoto(new Photo(new S3File(SOUP_PHOTO, "image/jpeg", 1L)));
+        var info = new IngredientInfo();
+        info.setPhotoFocus(OTHER_FOCUS);
+
+        Recipe stew = createStewFromSoup(info);
+
+        assertEquals(OTHER_FOCUS, stew.getPhoto().getFocus());
+    }
+
+    @Test
+    void replacementDoesNotInheritFocus() {
+        service.setRecipePhoto(1L, SCRATCH, null);
+
+        assertFalse(soup.getPhoto().hasFocus());
+    }
+
+    @Test
+    void replacementWithFocus() {
+        var info = new IngredientInfo();
+        info.setPhoto(SCRATCH);
+        info.setPhotoFocus(OTHER_FOCUS);
+
+        service.updateRecipe(soup, info);
+
+        assertNotEquals(SOUP_PHOTO, soup.getPhoto().getObjectKey());
+        assertEquals(OTHER_FOCUS, soup.getPhoto().getFocus());
     }
 
     private Recipe createStewFromSoup(IngredientInfo info) {
