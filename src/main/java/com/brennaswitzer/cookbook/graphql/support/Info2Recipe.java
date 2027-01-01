@@ -105,11 +105,7 @@ public class Info2Recipe {
             r.setYield(info.getYield());
             r.setTotalTime(info.getTotalTime());
             r.setCalories(info.getCalories());
-            // photo is NOT copied, as the S3 object needs to move too
-            List<Float> photoFocus = info.getPhotoFocus();
-            if (photoFocus != null && photoFocus.size() == 2) {
-                r.getPhoto(true).setFocus(photoFocus);
-            }
+            // photo and focus are NOT set, as the stored file needs to move too
             return r;
         }
 

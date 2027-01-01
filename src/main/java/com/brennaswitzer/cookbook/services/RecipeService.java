@@ -12,10 +12,10 @@ import com.brennaswitzer.cookbook.repositories.SearchResponse;
 import com.brennaswitzer.cookbook.repositories.impl.LibrarySearchRequest;
 import com.brennaswitzer.cookbook.repositories.impl.LibrarySearchScope;
 import com.brennaswitzer.cookbook.security.permission.RecipeAccess;
+import com.brennaswitzer.cookbook.services.storage.RemoveStoredFile;
 import com.brennaswitzer.cookbook.services.storage.ScratchSpace;
 import com.brennaswitzer.cookbook.services.storage.StorageService;
 import com.brennaswitzer.cookbook.util.UserPrincipalAccess;
-import com.google.errorprone.annotations.CanIgnoreReturnValue;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -50,6 +50,9 @@ public class RecipeService {
     @Autowired
     private ScratchSpace scratchSpace;
 
+    @Autowired
+    private RemoveStoredFile removeStoredFile;
+
     public Recipe createNewRecipe(Recipe recipe, IngredientInfo info) {
         recipe.setOwner(principalAccess.getUser());
         recipe = recipeRepository.save(recipe);
@@ -81,6 +84,30 @@ public class RecipeService {
         Recipe recipe = recipeRepository.getReferenceById(id);
         new SetPhoto(photoFilename, photoFocus)
                 .set(recipe);
+        return recipeRepository.save(recipe);
+    }
+
+    @RecipeAccess(id = "#id", level = AccessLevel.CHANGE)
+    public Recipe setRecipePhotoFocus(Long id, List<Float> focus) {
+        Recipe recipe = recipeRepository.getReferenceById(id);
+        if (recipe.hasPhoto()) {
+            if (focus == null) {
+                recipe.getPhoto().clearFocus();
+            } else {
+                recipe.getPhoto().setFocus(focus);
+            }
+        } else if (focus != null) {
+            throw new IllegalStateException(String.format(
+                    "Cannot set photo focus of recipe '%s' without a photo",
+                    id));
+        }
+        return recipeRepository.save(recipe);
+    }
+
+    @RecipeAccess(id = "#id", level = AccessLevel.CHANGE)
+    public Recipe removeRecipePhoto(Long id) {
+        Recipe recipe = recipeRepository.getReferenceById(id);
+        removePhotoInternal(recipe);
         return recipeRepository.save(recipe);
     }
 
@@ -157,45 +184,52 @@ public class RecipeService {
                  info.getPhotoFocus());
         }
 
-        public boolean set(Recipe recipe) {
-            S3File s3File;
-            if (filename != null) {
-                var file = scratchSpace.verifyUpload(recipe.getOwner(), filename);
-                var objectKey = buildObjectKey(recipe, file.filename());
-                file.moveTo(objectKey);
-                s3File = new S3File(
-                        objectKey,
-                        file.contentType(),
-                        file.size());
+        public void set(Recipe recipe) {
+            if (filename != null) setFromUpload(recipe);
+            if (recipe.hasPhoto()) setFocus(recipe);
+        }
+
+        public void setOrCopy(Recipe source, Recipe recipe) {
+            if (filename == null && source.hasPhoto()) {
+                copy(source.getPhoto(), recipe);
             } else {
-                return false;
+                set(recipe);
             }
+        }
+
+        private void setFromUpload(Recipe recipe) {
+            var file = scratchSpace.verifyUpload(recipe.getOwner(), filename);
+            var objectKey = buildObjectKey(recipe, file.filename());
+            file.copyTo(objectKey);
+            removeStoredFile.afterRollback(objectKey);
+            removeStoredFile.afterCommit(filename);
             removePhotoInternal(recipe);
-            recipe.setPhoto(s3File);
+            recipe.setPhoto(new S3File(
+                    objectKey,
+                    file.contentType(),
+                    file.size()));
+        }
+
+        private void copy(Photo photo, Recipe recipe) {
+            var objectKey = storageService.copy(
+                    photo.getObjectKey(),
+                    buildObjectKey(recipe, photo.getFilename()));
+            removeStoredFile.afterRollback(objectKey);
+            recipe.setPhoto(new S3File(
+                    objectKey,
+                    photo.getContentType(),
+                    photo.getSize()));
+            if (photo.hasFocus()) {
+                recipe.getPhoto().setFocus(photo.getFocus());
+            } else {
+                setFocus(recipe);
+            }
+        }
+
+        private void setFocus(Recipe recipe) {
             if (focus != null && focus.size() == 2) {
                 recipe.getPhoto().setFocus(focus);
             }
-            return true;
-        }
-
-        @CanIgnoreReturnValue
-        public boolean setOrCopy(Recipe source, Recipe recipe) {
-            if (set(recipe)) return true;
-            if (source.hasPhoto()) {
-                Photo photo = source.getPhoto();
-                recipe.setPhoto(new S3File(
-                        storageService.copy(photo.getObjectKey(),
-                                            buildObjectKey(recipe,
-                                                           photo.getFilename())),
-                        photo.getContentType(),
-                        photo.getSize()
-                ));
-                if (photo.hasFocus()) {
-                    recipe.getPhoto().setFocus(photo.getFocus());
-                }
-                return true;
-            }
-            return false;
         }
 
         private String buildObjectKey(Recipe recipe, String name) {
@@ -215,7 +249,7 @@ public class RecipeService {
 
     private void removePhotoInternal(Recipe recipe) {
         if (!recipe.hasPhoto()) return;
-        storageService.remove(recipe.getPhoto().getObjectKey());
+        removeStoredFile.afterCommit(recipe.getPhoto().getObjectKey());
         recipe.clearPhoto();
     }
 

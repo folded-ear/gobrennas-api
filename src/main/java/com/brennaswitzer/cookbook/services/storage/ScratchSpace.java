@@ -53,8 +53,13 @@ public class ScratchSpace {
             }
 
             @Override
-            public void moveTo(String targetFilename) {
+            public void copyTo(String targetFilename) {
                 storageService.copy(filename, targetFilename);
+            }
+
+            @Override
+            public void moveTo(String targetFilename) {
+                copyTo(targetFilename);
                 remove();
             }
 
