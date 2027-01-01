@@ -168,6 +168,7 @@ public class PantryItemSearchRepositoryImpl implements PantryItemSearchRepositor
                        left join item.synonyms syn
                        left join item.labels lbl
                     """);
+        boolean hasWhere = false;
         if (request.isFiltered()) {
             int i = 0;
             for (var word : EnglishUtils.canonicalize(request.getFilter())
@@ -182,10 +183,14 @@ public class PantryItemSearchRepositoryImpl implements PantryItemSearchRepositor
                          or upper(lbl.name) like upper('%%' || :%1$s || '%%') escape '\\')
                         """, p), p, EscapeCharacter.DEFAULT.escape(word));
             }
-            stmt.append(")\n");
+            // a filter of only punctuation has no words
+            if (i > 0) {
+                stmt.append(")\n");
+                hasWhere = true;
+            }
         }
         if (request.isDuplicateOf()) {
-            stmt.append(request.isFiltered() ? "and " : "where ")
+            stmt.append(hasWhere ? "and " : "where ")
                     .append("""
                             (item.id = :dupeOf
                              or exists (from PantryItemDuplicate

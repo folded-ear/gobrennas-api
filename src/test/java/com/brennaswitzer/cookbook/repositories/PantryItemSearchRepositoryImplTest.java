@@ -147,6 +147,37 @@ class PantryItemSearchRepositoryImplTest {
     }
 
     @Test
+    void filterWithoutWordsIsUnfiltered() {
+        SearchResponse<PantryItem> unfiltered = repo.search(
+                PantryItemSearchRequest.builder()
+                        .build());
+
+        SearchResponse<PantryItem> result = repo.search(
+                PantryItemSearchRequest.builder()
+                        .filter(",")
+                        .build());
+
+        assertEquals(unfiltered.getContent(), result.getContent());
+    }
+
+    @Test
+    void filterWithoutWords_duplicatesOf() {
+        rebuildDupes();
+
+        SearchResponse<PantryItem> result = repo.search(
+                PantryItemSearchRequest.builder()
+                        .filter(",")
+                        .duplicateOf(box.chicken.getId())
+                        .build());
+
+        assertEquals(List.of("chicken", "chicken thigh"),
+                     result.getContent()
+                             .stream()
+                             .map(PantryItem::getName)
+                             .toList());
+    }
+
+    @Test
     void duplicatesOf_none() {
         rebuildDupes();
 
