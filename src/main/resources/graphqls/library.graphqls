@@ -357,6 +357,10 @@ type LibraryMutation {
     createRecipeFrom(
         sourceRecipeId: ID!
         info: IngredientInfo!
+        """Whether to skip copying the source recipe's photo, if it has one. A
+        photo supplied in the passed info is still set.
+        """
+        noPhoto: Boolean = false
     ): Recipe!
     """Update a recipe in your library, from the passed info.
     """

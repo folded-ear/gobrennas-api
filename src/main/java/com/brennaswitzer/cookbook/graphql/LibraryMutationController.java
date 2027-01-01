@@ -51,6 +51,7 @@ public class LibraryMutationController {
     Recipe createRecipeFrom(LibraryMutation libMut,
                             @Argument Long sourceRecipeId,
                             @Argument IngredientInfo info,
+                            @Argument Boolean noPhoto,
                             @CurrentUser UserPrincipal userPrincipal) {
         if (info.getId() != null) {
             if (sourceRecipeId != null && !info.getId().equals(sourceRecipeId)) {
@@ -64,7 +65,12 @@ public class LibraryMutationController {
         }
         Recipe recipe = info2Recipe.convert(userPrincipal,
                                             info);
-        return recipeService.createNewRecipeFrom(sourceRecipeId, recipe, info);
+        return recipeService.createNewRecipeFrom(
+                sourceRecipeId,
+                recipe,
+                info,
+                // an explicit null bypasses the schema's default
+                Boolean.TRUE.equals(noPhoto));
     }
 
     @SchemaMapping
