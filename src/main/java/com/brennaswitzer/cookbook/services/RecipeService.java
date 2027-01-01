@@ -12,6 +12,7 @@ import com.brennaswitzer.cookbook.repositories.SearchResponse;
 import com.brennaswitzer.cookbook.repositories.impl.LibrarySearchRequest;
 import com.brennaswitzer.cookbook.repositories.impl.LibrarySearchScope;
 import com.brennaswitzer.cookbook.security.permission.RecipeAccess;
+import com.brennaswitzer.cookbook.services.storage.RemoveStoredFile;
 import com.brennaswitzer.cookbook.services.storage.ScratchSpace;
 import com.brennaswitzer.cookbook.services.storage.StorageService;
 import com.brennaswitzer.cookbook.util.UserPrincipalAccess;
@@ -49,6 +50,9 @@ public class RecipeService {
 
     @Autowired
     private ScratchSpace scratchSpace;
+
+    @Autowired
+    private RemoveStoredFile removeStoredFile;
 
     public Recipe createNewRecipe(Recipe recipe, IngredientInfo info) {
         recipe.setOwner(principalAccess.getUser());
@@ -162,7 +166,9 @@ public class RecipeService {
             if (filename != null) {
                 var file = scratchSpace.verifyUpload(recipe.getOwner(), filename);
                 var objectKey = buildObjectKey(recipe, file.filename());
-                file.moveTo(objectKey);
+                file.copyTo(objectKey);
+                removeStoredFile.afterRollback(objectKey);
+                removeStoredFile.afterCommit(filename);
                 s3File = new S3File(
                         objectKey,
                         file.contentType(),
@@ -183,10 +189,12 @@ public class RecipeService {
             if (set(recipe)) return true;
             if (source.hasPhoto()) {
                 Photo photo = source.getPhoto();
+                var objectKey = storageService.copy(
+                        photo.getObjectKey(),
+                        buildObjectKey(recipe, photo.getFilename()));
+                removeStoredFile.afterRollback(objectKey);
                 recipe.setPhoto(new S3File(
-                        storageService.copy(photo.getObjectKey(),
-                                            buildObjectKey(recipe,
-                                                           photo.getFilename())),
+                        objectKey,
                         photo.getContentType(),
                         photo.getSize()
                 ));
@@ -215,7 +223,7 @@ public class RecipeService {
 
     private void removePhotoInternal(Recipe recipe) {
         if (!recipe.hasPhoto()) return;
-        storageService.remove(recipe.getPhoto().getObjectKey());
+        removeStoredFile.afterCommit(recipe.getPhoto().getObjectKey());
         recipe.clearPhoto();
     }
 
